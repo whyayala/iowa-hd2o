@@ -1,0 +1,45 @@
+# --- Rust / Cargo ---------------------------------------------------------
+# Workspace build output (root + any per-crate target dirs).
+/target/
+**/target/
+
+# Keep Cargo.lock committed: this workspace ships a binary (the `cli` crate),
+# and a checked-in lockfile gives reproducible builds. Do NOT ignore it.
+
+# --- wasm-pack ------------------------------------------------------------
+# `wasm-pack build --target web` emits a generated package; rebuilt from the
+# `wasm` crate, never edited by hand.
+/web/pkg/
+**/pkg/
+
+# --- Generated data outputs -----------------------------------------------
+# The `cli` crate fetches the public APIs and writes these into web/. They are
+# build artifacts derived from upstream sources, not source — regenerate with a
+# CLI run. Remove these lines if you'd rather commit a data snapshot (e.g. to
+# serve the page from GitHub Pages without a fetch step).
+/web/data/
+/web/*.json
+/web/*.csv
+
+# Local HTTP response cache (ground rule: cache during dev, don't hammer the
+# public APIs on every run). Adjust the path to whatever the CLI actually uses.
+/.cache/
+/cache/
+
+# --- Secrets / env --------------------------------------------------------
+# USGS_API_TOKEN and friends are read from the environment, never committed.
+.env
+.env.*
+!.env.example
+
+# --- Editors / tooling ----------------------------------------------------
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.swp
+*~
+
+# --- OS --------------------------------------------------------------------
+.DS_Store
+Thumbs.db

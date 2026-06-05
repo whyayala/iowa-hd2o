@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Des Moines Water Quality</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.6.1/build/global/luxon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --fg: #1a1a2e;
+            --card-bg: #f8f9fa;
+            --border: #dee2e6;
+            --accent: #0077b6;
+            --danger: #e63946;
+            --muted: #6c757d;
+            --tab-active: #0077b6;
+            --tab-inactive: #e9ecef;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #1a1a2e;
+                --fg: #e0e0e0;
+                --card-bg: #16213e;
+                --border: #333;
+                --accent: #00b4d8;
+                --danger: #ef476f;
+                --muted: #999;
+                --tab-active: #00b4d8;
+                --tab-inactive: #222;
+            }
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+        .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+        .tabs {
+            display: flex;
+            gap: 0;
+        }
+        .tab {
+            padding: 0.5rem 1.25rem;
+            border: 1px solid var(--border);
+            background: var(--tab-inactive);
+            color: var(--fg);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.15s;
+        }
+        .tab:first-child { border-radius: 6px 0 0 6px; }
+        .tab:last-child { border-radius: 0 6px 6px 0; }
+        .tab.active {
+            background: var(--tab-active);
+            color: #fff;
+            border-color: var(--tab-active);
+        }
+        select {
+            padding: 0.4rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--card-bg);
+            color: var(--fg);
+            font-size: 0.9rem;
+        }
+        .chart-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        canvas { width: 100% !important; }
+        .status {
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 2rem;
+        }
+        .legend-note {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 0.5rem;
+        }
+        .source-note {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 0.25rem;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <h1>Des Moines Water Quality</h1>
+    <p class="subtitle">Raccoon River &amp; Polk County monitoring data &mdash; timestamps in Central Time</p>
+
+    <div class="controls">
+        <div class="tabs">
+            <button class="tab active" data-view="recent">Recent (14 days)</button>
+            <button class="tab" data-view="historical">Historical (12 months, bi-weekly)</button>
+        </div>
+        <label>
+            Characteristic:
+            <select id="characteristic-select">
+                <option value="nitrate" selected>Nitrate (as N) &mdash; mg/L</option>
+                <option value="ph">pH &mdash; unitless</option>
+                <option value="turbidity">Turbidity &mdash; NTU</option>
+                <option value="discharge">Discharge &mdash; cfs</option>
+                <option value="phosphorus">Phosphorus &mdash; mg/L</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="chart"></canvas>
+    </div>
+    <div class="legend-note" id="legend-note"></div>
+    <div class="source-note" id="source-note"></div>
+    <div class="status" id="status">Loading data&hellip;</div>
+    <div id="compliance-section" style="margin-top:1.5rem; display:none;">
+        <h2 style="font-size:1.1rem; margin-bottom:0.5rem;">DMWW Treated Water &mdash; Compliance Data (EPA SDWIS)</h2>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:0.75rem;">
+            Des Moines Water Works (PWSID IA7727031) &mdash; treated/finished water at the tap.
+            Source: <a href="encyclopedia.html#epa-sdwis" style="color:var(--accent)">EPA SDWIS via Envirofacts</a>.
+        </p>
+        <div id="violations-panel" class="card" style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:1rem; margin-bottom:0.75rem;"></div>
+        <div id="lcr-panel" class="card" style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:1rem;"></div>
+    </div>
+
+    <p style="margin-top:1.5rem; font-size:0.85rem;">
+        <a href="encyclopedia.html" style="color:var(--accent);">Data Source Encyclopedia</a> &mdash;
+        details on every organization providing data to this dashboard.
+    </p>
+
+    <script type="module">
+        // ── WASM init ──────────────────────────────────────────────
+        let wasm = null;
+        try {
+            const wasmMod = await import('./pkg/wq_wasm.js');
+            await wasmMod.default();  // init wasm
+            wasmMod.init();           // install panic hook
+            wasm = wasmMod;
+        } catch (e) {
+            console.warn('WASM module not available, using JS fallback:', e);
+        }
+
+        // ── Data loading ───────────────────────────────────────────
+        let recentData = [];
+        let monthlyData = [];
+        let allRecords = [];
+
+        async function loadJson(path) {
+            const resp = await fetch(path);
+            if (!resp.ok) throw new Error(`${resp.status} loading ${path}`);
+            return resp.json();
+        }
+
+        try {
+            [recentData, monthlyData, allRecords] = await Promise.all([
+                loadJson('recent.json').catch(() => []),
+                loadJson('monthly.json').catch(() => []),
+                loadJson('records.json').catch(() => []),
+            ]);
+            document.getElementById('status').textContent =
+                `Loaded ${recentData.length} recent + ${allRecords.length} total records, ${monthlyData.length} monthly rollups`;
+        } catch (e) {
+            document.getElementById('status').textContent =
+                `Error loading data: ${e.message}. Run the CLI first to generate data files.`;
+        }
+
+        // ── Characteristic metadata ────────────────────────────────
+        const CHAR_META = {
+            nitrate:     { label: 'Nitrate (as N)', unit: 'mg/L', mcl: 10 },
+            ph:          { label: 'pH',             unit: '',     mcl: null },
+            turbidity:   { label: 'Turbidity',      unit: 'NTU',  mcl: null },
+            discharge:   { label: 'Discharge',      unit: 'cfs',  mcl: null },
+            phosphorus:  { label: 'Phosphorus',     unit: 'mg/L', mcl: null },
+        };
+
+        // ── Filtering helpers (WASM or JS fallback) ────────────────
+        function filterRecords(records, characteristic) {
+            if (wasm) {
+                try {
+                    return JSON.parse(wasm.filter_by_characteristic(
+                        JSON.stringify(records), characteristic));
+                } catch (e) {
+                    console.warn('WASM filter failed, using JS:', e);
+                }
+            }
+            return records.filter(r => r.characteristic === characteristic);
+        }
+
+        function filterRollups(rollups, characteristic) {
+            if (wasm) {
+                try {
+                    return JSON.parse(wasm.filter_rollups_by_characteristic(
+                        JSON.stringify(rollups), characteristic));
+                } catch (e) {
+                    console.warn('WASM filter failed, using JS:', e);
+                }
+            }
+            return rollups.filter(r => r.characteristic === characteristic);
+        }
+
+        // ── Chart setup ────────────────────────────────────────────
+        const ctx = document.getElementById('chart').getContext('2d');
+        let chart = null;
+
+        // Central time offset label
+        const tzLabel = 'America/Chicago';
+
+        function destroyChart() {
+            if (chart) { chart.destroy(); chart = null; }
+        }
+
+        // ── Hourly aggregation helper ──────────────────────────────
+        function aggregateHourly(records) {
+            // Bucket records into 3-hour windows (floored timestamp)
+            const buckets = new Map();
+            for (const r of records) {
+                const d = new Date(r.timestamp);
+                const hour3 = Math.floor(d.getHours() / 6) * 6;
+                const key = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour3).getTime();
+                if (!buckets.has(key)) buckets.set(key, []);
+                buckets.get(key).push(r.value);
+            }
+            // Produce sorted array of { time, mean, min, max, count }
+            return [...buckets.entries()]
+                .sort((a, b) => a[0] - b[0])
+                .map(([ms, vals]) => {
+                    const sum = vals.reduce((a, b) => a + b, 0);
+                    return {
+                        time: new Date(ms),
+                        mean: sum / vals.length,
+                        min: Math.min(...vals),
+                        max: Math.max(...vals),
+                        count: vals.length,
+                    };
+                });
+        }
+
+        // ── Recent view: 14-day hourly aggregation ─────────────────
+        function renderRecent(characteristic) {
+            destroyChart();
+            const meta = CHAR_META[characteristic];
+            const filtered = filterRecords(recentData, characteristic);
+            const hourly = aggregateHourly(filtered);
+
+            // Split into segments at gaps > 12 hours to avoid interpolation
+            const GAP_MS = 12 * 60 * 60 * 1000;
+            const segments = [];
+            let current = [];
+            for (let i = 0; i < hourly.length; i++) {
+                if (current.length > 0) {
+                    const prev = current[current.length - 1].time.getTime();
+                    const curr = hourly[i].time.getTime();
+                    if (curr - prev > GAP_MS) {
+                        segments.push(current);
+                        current = [];
+                    }
+                }
+                current.push(hourly[i]);
+            }
+            if (current.length > 0) segments.push(current);
+
+            const datasets = [];
+
+            // Min-max band — one pair per segment
+            segments.forEach((seg, idx) => {
+                datasets.push({
+                    label: idx === 0 ? 'Max' : '',
+                    data: seg.map(h => ({ x: h.time, y: h.max })),
+                    borderColor: 'transparent',
+                    backgroundColor: 'rgba(0, 119, 182, 0.15)',
+                    fill: '+1',
+                    pointRadius: 0,
+                });
+                datasets.push({
+                    label: idx === 0 ? 'Min' : '',
+                    data: seg.map(h => ({ x: h.time, y: h.min })),
+                    borderColor: 'transparent',
+                    backgroundColor: 'rgba(0, 119, 182, 0.15)',
+                    fill: false,
+                    pointRadius: 0,
+                });
+            });
+
+            // Mean line — one per segment
+            segments.forEach((seg, idx) => {
+                datasets.push({
+                    label: idx === 0 ? `${meta.label} (hourly mean)` : '',
+                    data: seg.map(h => ({ x: h.time, y: h.mean })),
+                    borderColor: '#0077b6',
+                    backgroundColor: 'rgba(0, 119, 182, 0.3)',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: false,
+                    tension: 0.2,
+                });
+            });
+
+            // Overlay WQP grab samples if any fall in the recent window
+            const cutoff = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+            const wqpRecent = filterRecords(allRecords, characteristic)
+                .filter(r => r.source === 'wqp' && new Date(r.timestamp) >= cutoff);
+            if (wqpRecent.length > 0) {
+                datasets.push({
+                    label: `${meta.label} (lab sample)`,
+                    data: wqpRecent.map(r => ({ x: new Date(r.timestamp), y: r.value })),
+                    borderColor: '#e63946',
+                    backgroundColor: '#e63946',
+                    pointRadius: 5,
+                    pointStyle: 'triangle',
+                    showLine: false,
+                    type: 'scatter',
+                });
+            }
+
+            // MCL threshold line
+            if (meta.mcl !== null && hourly.length > 0) {
+                datasets.push({
+                    label: `EPA MCL (${meta.mcl} ${meta.unit})`,
+                    data: [
+                        { x: hourly[0].time, y: meta.mcl },
+                        { x: hourly[hourly.length - 1].time, y: meta.mcl },
+                    ],
+                    borderColor: 'rgba(230, 57, 70, 0.7)',
+                    borderDash: [8, 4],
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: false,
+                });
+            }
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'nearest', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            adapters: { date: { zone: 'America/Chicago' } },
+                            title: { display: true, text: `Time (${tzLabel})` },
+                            ticks: { color: getComputedStyle(document.body).getPropertyValue('--fg') },
+                        },
+                        y: {
+                            title: { display: true, text: meta.unit || meta.label },
+                            ticks: { color: getComputedStyle(document.body).getPropertyValue('--fg') },
+                        },
+                    },
+                    plugins: {
+                        legend: {
+                            display: true, position: 'top',
+                            labels: { filter: (item) => item.text !== '' },
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (item) => `${item.parsed.y.toFixed(2)} ${meta.unit}`,
+                            },
+                        },
+                    },
+                },
+            });
+
+            document.getElementById('legend-note').textContent =
+                `${filtered.length} sensor readings aggregated into ${hourly.length} 6-hour buckets. ` +
+                `Shaded band = min\u2013max range per bucket. ` +
+                (wqpRecent.length > 0 ? `${wqpRecent.length} lab samples overlaid. ` : '') +
+                'Gaps > 12 hours are not connected.';
+            document.getElementById('source-note').innerHTML =
+                'Sources: <a href="encyclopedia.html#usgs-nwis" style="color:var(--accent)">USGS NWIS</a> instantaneous values (site 05484500, Raccoon River at Van Meter, IA) ' +
+                '<span style="background:#2a9d8f; color:#fff; font-size:0.7rem; padding:0.1rem 0.4rem; border-radius:3px; font-weight:600;">RAW WATER</span>' +
+                (wqpRecent.length > 0 ? '; <a href="encyclopedia.html#epa-wqp" style="color:var(--accent)">EPA WQP</a> lab samples (Polk County) <span style="background:#2a9d8f; color:#fff; font-size:0.7rem; padding:0.1rem 0.4rem; border-radius:3px; font-weight:600;">RAW WATER</span>' : '');
+        }
+
+        // ── Bi-weekly aggregation helper ──────────────────────────
+        function aggregateBiweekly(records) {
+            const buckets = new Map();
+            for (const r of records) {
+                const d = new Date(r.timestamp);
+                // Bucket: 1st–14th = first half, 15th+ = second half
+                const half = d.getDate() < 15 ? '01' : '15';
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${half}`;
+                if (!buckets.has(key)) buckets.set(key, []);
+                buckets.get(key).push(r.value);
+            }
+            return [...buckets.entries()]
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([label, vals]) => {
+                    const sum = vals.reduce((a, b) => a + b, 0);
+                    return {
+                        label,
+                        time: new Date(label),
+                        mean: sum / vals.length,
+                        min: Math.min(...vals),
+                        max: Math.max(...vals),
+                        count: vals.length,
+                    };
+                });
+        }
+
+        // ── Historical view: 12-month bi-weekly rollup ─────────────
+        function renderHistorical(characteristic) {
+            destroyChart();
+            const meta = CHAR_META[characteristic];
+            const filtered = filterRecords(allRecords, characteristic);
+            const biweekly = aggregateBiweekly(filtered);
+
+            const datasets = [
+                // Min-max band
+                {
+                    label: 'Max',
+                    data: biweekly.map(b => ({ x: b.time, y: b.max })),
+                    borderColor: 'transparent',
+                    backgroundColor: 'rgba(0, 119, 182, 0.15)',
+                    fill: '+1',
+                    pointRadius: 0,
+                },
+                {
+                    label: 'Min',
+                    data: biweekly.map(b => ({ x: b.time, y: b.min })),
+                    borderColor: 'transparent',
+                    backgroundColor: 'rgba(0, 119, 182, 0.15)',
+                    fill: false,
+                    pointRadius: 0,
+                },
+                // Mean line
+                {
+                    label: `${meta.label} (bi-weekly mean)`,
+                    data: biweekly.map(b => ({ x: b.time, y: b.mean })),
+                    borderColor: '#0077b6',
+                    backgroundColor: 'rgba(0, 119, 182, 0.3)',
+                    borderWidth: 2.5,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#0077b6',
+                    fill: false,
+                    tension: 0,
+                    spanGaps: false,
+                },
+            ];
+
+            // MCL line
+            if (meta.mcl !== null && biweekly.length > 0) {
+                datasets.push({
+                    label: `EPA MCL (${meta.mcl} ${meta.unit})`,
+                    data: [
+                        { x: biweekly[0].time, y: meta.mcl },
+                        { x: biweekly[biweekly.length - 1].time, y: meta.mcl },
+                    ],
+                    borderColor: 'rgba(230, 57, 70, 0.7)',
+                    borderDash: [8, 4],
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: false,
+                });
+            }
+
+            const counts = biweekly.map(b => b.count);
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'nearest', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            adapters: { date: { zone: 'America/Chicago' } },
+                            time: { unit: 'week' },
+                            title: { display: true, text: `Date (${tzLabel})` },
+                            ticks: { color: getComputedStyle(document.body).getPropertyValue('--fg') },
+                        },
+                        y: {
+                            title: { display: true, text: meta.unit || meta.label },
+                            ticks: { color: getComputedStyle(document.body).getPropertyValue('--fg') },
+                        },
+                    },
+                    plugins: {
+                        legend: {
+                            display: true, position: 'top',
+                            labels: { filter: (item) => item.text !== '' },
+                        },
+                        tooltip: {
+                            callbacks: {
+                                afterBody: (items) => {
+                                    const idx = items[0]?.dataIndex;
+                                    if (idx !== undefined && counts[idx] !== undefined) {
+                                        return `Samples: ${counts[idx]}`;
+                                    }
+                                    return '';
+                                },
+                            },
+                        },
+                    },
+                },
+            });
+
+            const thinPeriods = biweekly
+                .filter(b => b.count < 3)
+                .map(b => b.label);
+            let note = `${biweekly.length} bi-weekly periods. Shaded band = min\u2013max range.`;
+            if (thinPeriods.length > 0) {
+                note += ` Low sample periods: ${thinPeriods.join(', ')}.`;
+            }
+            document.getElementById('legend-note').textContent = note;
+            document.getElementById('source-note').innerHTML =
+                'Sources: <a href="encyclopedia.html#usgs-nwis" style="color:var(--accent)">USGS NWIS</a> daily values (site 05484500, Raccoon River at Van Meter, IA); ' +
+                '<a href="encyclopedia.html#epa-wqp" style="color:var(--accent)">EPA WQP</a> lab samples (Polk County, US:19:153) ' +
+                '<span style="background:#2a9d8f; color:#fff; font-size:0.7rem; padding:0.1rem 0.4rem; border-radius:3px; font-weight:600;">RAW WATER</span>';
+        }
+
+        // ── Event wiring ───────────────────────────────────────────
+        let currentView = 'recent';
+
+        function render() {
+            const char = document.getElementById('characteristic-select').value;
+            try {
+                if (currentView === 'recent') {
+                    renderRecent(char);
+                } else {
+                    renderHistorical(char);
+                }
+            } catch (e) {
+                console.error('Render error:', e);
+                document.getElementById('status').textContent = `Render error: ${e.message}`;
+            }
+        }
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentView = tab.dataset.view;
+                render();
+            });
+        });
+
+        document.getElementById('characteristic-select').addEventListener('change', render);
+
+        // Initial render
+        render();
+
+        // ── SDWIS compliance panel ─────────────────────────────────
+        async function loadCompliance() {
+            const section = document.getElementById('compliance-section');
+            try {
+                const [violations, lcr] = await Promise.all([
+                    loadJson('violations.json').catch(() => []),
+                    loadJson('lcr_samples.json').catch(() => []),
+                ]);
+
+                if (violations.length === 0 && lcr.length === 0) return;
+                section.style.display = 'block';
+
+                // Violations table
+                const vPanel = document.getElementById('violations-panel');
+                if (violations.length > 0) {
+                    let html = '<h3 style="font-size:0.95rem; margin-bottom:0.5rem;">Compliance Violations</h3>';
+                    html += '<table style="width:100%; border-collapse:collapse; font-size:0.85rem;">';
+                    html += '<tr><th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Contaminant</th>';
+                    html += '<th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Category</th>';
+                    html += '<th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Period</th>';
+                    html += '<th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Health-Based</th></tr>';
+                    for (const v of violations) {
+                        const hb = v.is_health_based
+                            ? '<span style="color:#e63946; font-weight:600;">Yes</span>'
+                            : 'No';
+                        html += `<tr>
+                            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${v.contaminant_name}</td>
+                            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${v.violation_category}</td>
+                            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${v.compliance_begin} to ${v.compliance_end}</td>
+                            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${hb}</td>
+                        </tr>`;
+                    }
+                    html += '</table>';
+                    html += '<p style="font-size:0.8rem; color:var(--muted); margin-top:0.5rem;">TT = Treatment Technique, MR = Monitoring/Reporting</p>';
+                    vPanel.innerHTML = html;
+                } else {
+                    vPanel.innerHTML = '<p style="font-size:0.85rem; color:var(--muted);">No violations on record.</p>';
+                }
+
+                // LCR (Lead/Copper) samples table
+                const lcrPanel = document.getElementById('lcr-panel');
+                if (lcr.length > 0) {
+                    let html = '<h3 style="font-size:0.95rem; margin-bottom:0.5rem;">Lead &amp; Copper Rule &mdash; Treated Water Samples</h3>';
+                    html += '<p style="font-size:0.8rem; color:var(--muted); margin-bottom:0.5rem;">';
+                    html += 'These are 90th-percentile tap-water measurements (treated/finished water at customer taps).</p>';
+                    html += '<table style="width:100%; border-collapse:collapse; font-size:0.85rem;">';
+                    html += '<tr><th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Sample ID</th>';
+                    html += '<th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Contaminant</th>';
+                    html += '<th style="text-align:right; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Value</th>';
+                    html += '<th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Unit</th></tr>';
+                    for (const s of lcr) {
+                        html += `<tr>
+                            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${s.sample_id}</td>
+                            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${s.contaminant_name}</td>
+                            <td style="text-align:right; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${s.sample_measure.toFixed(4)}</td>
+                            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${s.unit}</td>
+                        </tr>`;
+                    }
+                    html += '</table>';
+                    lcrPanel.innerHTML = html;
+                } else {
+                    lcrPanel.style.display = 'none';
+                }
+            } catch (e) {
+                console.warn('Could not load compliance data:', e);
+            }
+        }
+        loadCompliance();
+    </script>
+</body>
+</html>

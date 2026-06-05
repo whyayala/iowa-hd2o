@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Source Encyclopedia &mdash; Des Moines Water Quality</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --fg: #1a1a2e;
+            --card-bg: #f8f9fa;
+            --border: #dee2e6;
+            --accent: #0077b6;
+            --muted: #6c757d;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #1a1a2e;
+                --fg: #e0e0e0;
+                --card-bg: #16213e;
+                --border: #333;
+                --accent: #00b4d8;
+                --muted: #999;
+            }
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            line-height: 1.6;
+        }
+        a { color: var(--accent); }
+        h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+        .back { font-size: 0.9rem; margin-bottom: 1.5rem; display: inline-block; }
+        h2 {
+            font-size: 1.2rem;
+            margin-top: 2rem;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.25rem;
+            border-bottom: 2px solid var(--accent);
+        }
+        h3 { font-size: 1rem; margin-top: 1.25rem; margin-bottom: 0.25rem; }
+        p, li { margin-bottom: 0.5rem; }
+        ul { padding-left: 1.25rem; }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-top: 1rem;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 0.75rem;
+            font-size: 0.9rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.4rem 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+        th { font-weight: 600; }
+        code {
+            background: var(--card-bg);
+            padding: 0.1rem 0.35rem;
+            border-radius: 3px;
+            font-size: 0.85em;
+        }
+        .tag {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+            margin-right: 0.25rem;
+        }
+        .tag-primary { background: #0077b6; color: #fff; }
+        .tag-secondary { background: #6c757d; color: #fff; }
+        .tag-nokey { background: #2a9d8f; color: #fff; }
+    </style>
+</head>
+<body>
+    <a class="back" href="index.html">&larr; Back to dashboard</a>
+    <h1>Data Source Encyclopedia</h1>
+    <p style="color:var(--muted); margin-bottom:1.5rem;">
+        Reference guide to every organization and data system that feeds the
+        Des Moines Water Quality dashboard.
+    </p>
+
+    <!-- ───────────────── USGS ───────────────── -->
+    <h2 id="usgs-nwis">U.S. Geological Survey (USGS) &mdash; National Water Information System</h2>
+    <div class="card">
+        <p>
+            <span class="tag tag-primary">Primary source</span>
+            <span class="tag tag-nokey">No API key required</span>
+            <span class="tag" style="background:#2a9d8f; color:#fff;">Raw water</span>
+        </p>
+
+        <h3>Organization</h3>
+        <p>
+            The <strong>U.S. Geological Survey</strong> is a scientific agency of the
+            U.S. Department of the Interior. USGS operates a nationwide network of
+            stream gauges, water-quality sensors, and groundwater monitoring wells.
+            The <strong>National Water Information System (NWIS)</strong> is the
+            authoritative federal database for real-time and historical surface-water
+            and groundwater data.
+        </p>
+
+        <h3>Water type: Raw (untreated)</h3>
+        <p>
+            All USGS NWIS data on this dashboard measures <strong>raw, untreated
+            water in the river</strong>. The sensor at site 05484500 sits in the
+            Raccoon River at Van Meter, upstream of the DMWW intake. These readings
+            reflect what the treatment plant receives, not what comes out the other
+            side.
+        </p>
+
+        <h3>What this dashboard uses</h3>
+        <ul>
+            <li>
+                <strong>Instantaneous values (IV)</strong> &mdash; 15-minute-interval
+                sensor readings from in-situ instruments. These feed the
+                <em>Recent (14-day)</em> view. Typically yields ~2,400 records
+                per 14-day pull across discharge and nitrate.
+            </li>
+            <li>
+                <strong>Daily values (DV)</strong> &mdash; daily statistical summaries
+                (typically the daily mean) computed from instantaneous data. These
+                feed the <em>Historical (12-month)</em> view alongside WQP lab data.
+                Typically yields ~700 records per year for discharge and nitrate.
+            </li>
+        </ul>
+
+        <h3>Monitored site</h3>
+        <table>
+            <tr><th>Site number</th><td><code>05484500</code></td></tr>
+            <tr><th>Name</th><td>Raccoon River at Van Meter, IA</td></tr>
+            <tr><th>Coordinates</th><td>41.534&deg;N, 93.950&deg;W</td></tr>
+            <tr>
+                <th>Significance</th>
+                <td>
+                    Primary upstream source-water intake for the Des Moines Water
+                    Works. The Raccoon River drains intensively farmed land in
+                    central Iowa; nitrate from agricultural fertilizer runoff is the
+                    headline contaminant of concern.
+                </td>
+            </tr>
+        </table>
+
+        <h3>Parameter codes used</h3>
+        <table>
+            <tr><th>Code</th><th>Characteristic</th><th>Unit</th></tr>
+            <tr><td><code>00060</code></td><td>Discharge (streamflow)</td><td>cfs</td></tr>
+            <tr><td><code>99133</code></td><td>Nitrate + nitrite as N (optical sensor)</td><td>mg/L</td></tr>
+            <tr><td><code>00400</code></td><td>pH</td><td>unitless</td></tr>
+            <tr><td><code>63680</code></td><td>Turbidity</td><td>NTU</td></tr>
+            <tr><td><code>00665</code></td><td>Phosphorus</td><td>mg/L</td></tr>
+        </table>
+
+        <h3>API endpoints</h3>
+        <table>
+            <tr><th>Service</th><th>Base URL</th></tr>
+            <tr>
+                <td>Instantaneous values</td>
+                <td><code>https://waterservices.usgs.gov/nwis/iv/</code></td>
+            </tr>
+            <tr>
+                <td>Daily values</td>
+                <td><code>https://waterservices.usgs.gov/nwis/dv/</code></td>
+            </tr>
+            <tr>
+                <td>Site metadata</td>
+                <td><code>https://waterservices.usgs.gov/nwis/site/</code></td>
+            </tr>
+        </table>
+
+        <h3>Data characteristics</h3>
+        <ul>
+            <li>JSON responses nest data under <code>value.timeSeries[]</code>.</li>
+            <li>Timestamps include UTC offsets for IV data; DV timestamps are
+                naive (no timezone) and represent local midnight &mdash; the tool
+                assumes Central time.</li>
+            <li>No API key is needed for the legacy <code>waterservices.usgs.gov</code>
+                endpoints. The newer <code>api.waterdata.usgs.gov</code> OGC-style
+                API may require a free token.</li>
+        </ul>
+
+        <h3>Links</h3>
+        <ul>
+            <li><a href="https://waterservices.usgs.gov/">USGS Water Services</a></li>
+            <li><a href="https://waterdata.usgs.gov/nwis">NWIS Web Interface</a></li>
+            <li><a href="https://waterdata.usgs.gov/monitoring-location/05484500/">Site 05484500 page</a></li>
+        </ul>
+    </div>
+
+    <!-- ───────────────── EPA WQP ───────────────── -->
+    <h2 id="epa-wqp">EPA Water Quality Portal (WQP)</h2>
+    <div class="card">
+        <p>
+            <span class="tag tag-primary">Primary source</span>
+            <span class="tag tag-nokey">No API key required</span>
+            <span class="tag" style="background:#2a9d8f; color:#fff;">Raw water</span>
+        </p>
+
+        <h3>Organization</h3>
+        <p>
+            The <strong>Water Quality Portal</strong> is a cooperative service
+            sponsored by the <strong>U.S. Environmental Protection Agency (EPA)</strong>,
+            the <strong>USGS</strong>, and the <strong>National Water Quality
+            Monitoring Council (NWQMC)</strong>. It serves as a single federated
+            access point for water-quality data collected by over 400 federal, state,
+            tribal, and local agencies.
+        </p>
+        <p>
+            WQP aggregates data from three major databases:
+        </p>
+        <ul>
+            <li><strong>USGS NWIS</strong> &mdash; federal stream gauge and lab data</li>
+            <li><strong>EPA STORET / WQX</strong> &mdash; state, tribal, and local
+                monitoring programs submitted to EPA</li>
+            <li><strong>USDA STEWARDS</strong> &mdash; agricultural watershed data</li>
+        </ul>
+
+        <h3>Water type: Raw (untreated)</h3>
+        <p>
+            All WQP data for Polk County on this dashboard is <strong>raw,
+            untreated environmental water</strong>. We verified this by querying
+            the WQP Station search &mdash; all 1,266 monitoring locations in Polk
+            County are environmental sites, with no "Public Water Supply" or
+            treated-water facility sites. The breakdown:
+        </p>
+        <table>
+            <tr><th>Site type</th><th>Count</th><th>Water type</th></tr>
+            <tr><td>River/Stream</td><td>776</td><td>Raw</td></tr>
+            <tr><td>Well</td><td>187</td><td>Groundwater</td></tr>
+            <tr><td>Atmosphere</td><td>129</td><td>N/A</td></tr>
+            <tr><td>Lake</td><td>71</td><td>Raw</td></tr>
+            <tr><td>Subsurface</td><td>42</td><td>Groundwater</td></tr>
+            <tr><td>Stream</td><td>38</td><td>Raw</td></tr>
+            <tr><td>Other (reservoir, wetland, etc.)</td><td>23</td><td>Raw/other</td></tr>
+        </table>
+        <p>
+            The key submitting organizations are <code>1117MBR</code> (Iowa DNR
+            ambient monitoring), <code>USGS-IA</code>, <code>PCCB_WQX</code>
+            (Polk County Conservation Board), and <code>21IOWA_WQX</code> (Iowa
+            state WQX submissions).
+        </p>
+
+        <h3>What this dashboard uses</h3>
+        <p>
+            Lab grab-sample results for <strong>Polk County, Iowa</strong>
+            (FIPS <code>US:19:153</code>), filtered by characteristic name.
+            These discrete samples complement the continuous USGS sensor data:
+            sensors give density (readings every 15 minutes), while lab samples
+            give breadth (more analytes, calibrated measurements, regulatory standing).
+            A typical pull yields ~1,500 nitrate records, ~1,500 pH records, and
+            a handful of turbidity records for dates from 2025 onward.
+        </p>
+        <p>
+            WQP data feeds the <em>Historical</em> view and appears as triangle
+            markers on the <em>Recent</em> view when samples fall within the
+            14-day window.
+        </p>
+
+        <h3>Query scope</h3>
+        <table>
+            <tr><th>Parameter</th><th>Value</th></tr>
+            <tr><td>County code</td><td><code>US:19:153</code> (Polk County, Iowa)</td></tr>
+            <tr>
+                <td>Characteristics queried</td>
+                <td>Nitrate, pH, Phosphorus, Turbidity</td>
+            </tr>
+            <tr><td>Date filter</td><td>2025-01-01 onward</td></tr>
+            <tr><td>Format</td><td>CSV (<code>mimeType=csv</code>)</td></tr>
+        </table>
+
+        <h3>Data characteristics</h3>
+        <ul>
+            <li>Returns CSV with dozens of columns; the tool parses
+                <code>CharacteristicName</code>, <code>ResultMeasureValue</code>,
+                <code>ActivityStartDate</code>, and coordinate fields.</li>
+            <li>Values may be blank, below detection limit, or qualified &mdash;
+                non-numeric entries are skipped.</li>
+            <li>Units vary across submitting organizations; the tool normalizes
+                to canonical units (e.g. &mu;g/L &rarr; mg/L).</li>
+            <li>Timestamps are date + time with a timezone code; the tool assumes
+                Central time when ambiguous.</li>
+        </ul>
+
+        <h3>API endpoints</h3>
+        <table>
+            <tr><th>Service</th><th>URL</th></tr>
+            <tr>
+                <td>Result search</td>
+                <td><code>https://www.waterqualitydata.us/data/Result/search</code></td>
+            </tr>
+            <tr>
+                <td>Station search</td>
+                <td><code>https://www.waterqualitydata.us/data/Station/search</code></td>
+            </tr>
+        </table>
+
+        <h3>Links</h3>
+        <ul>
+            <li><a href="https://www.waterqualitydata.us/">Water Quality Portal</a></li>
+            <li><a href="https://www.waterqualitydata.us/webservices_documentation/">WQP Web Services documentation</a></li>
+        </ul>
+    </div>
+
+    <!-- ───────────────── EPA SDWIS ───────────────── -->
+    <h2 id="epa-sdwis">EPA Safe Drinking Water Information System (SDWIS)</h2>
+    <div class="card">
+        <p>
+            <span class="tag tag-primary">Active source</span>
+            <span class="tag tag-nokey">No API key required</span>
+            <span class="tag" style="background:#e63946; color:#fff;">Treated water</span>
+        </p>
+
+        <h3>Organization</h3>
+        <p>
+            The <strong>Safe Drinking Water Information System</strong> is maintained
+            by the <strong>EPA Office of Ground Water and Drinking Water</strong>.
+            It tracks every public water system in the United States, their
+            compliance monitoring results, and any violations of the Safe Drinking
+            Water Act (SDWA).
+        </p>
+        <p>
+            SDWIS is the only programmatic source of <em>treated</em> drinking water
+            data on this dashboard. Unlike the source-water data from USGS and WQP,
+            SDWIS data reflects what comes out of the treatment plant and reaches
+            the tap.
+        </p>
+
+        <h3>Water type: Treated (finished)</h3>
+        <p>
+            SDWIS data represents <strong>treated, finished water</strong> &mdash;
+            water that has passed through DMWW's treatment process and is delivered
+            to customers. This is the regulatory compliance side: did the utility
+            meet Safe Drinking Water Act standards?
+        </p>
+
+        <h3>DMWW system details</h3>
+        <table>
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>PWSID</td><td><code>IA7727031</code></td></tr>
+            <tr><td>Name</td><td>DES MOINES WATER WORKS</td></tr>
+            <tr><td>Type</td><td>Community Water System (CWS)</td></tr>
+            <tr><td>Primary source</td><td>Surface water (SWP)</td></tr>
+            <tr><td>Population served</td><td>246,055</td></tr>
+            <tr><td>Service connections</td><td>94,000</td></tr>
+            <tr><td>Owner type</td><td>Local government</td></tr>
+            <tr><td>EPA Region</td><td>07</td></tr>
+            <tr><td>Primacy agency</td><td>Iowa (state)</td></tr>
+            <tr><td>Address</td><td>2201 George Flagg Pkwy, Des Moines, IA</td></tr>
+        </table>
+
+        <h3>Registered facilities</h3>
+        <p>DMWW has multiple registered source-water intakes in SDWIS:</p>
+        <table>
+            <tr><th>Facility ID</th><th>Name</th><th>Type</th><th>Water source</th></tr>
+            <tr><td>13897</td><td>Des Moines River Intake &mdash; Fleur</td><td>Intake (IN)</td><td>Surface water</td></tr>
+            <tr><td>13898</td><td>Raccoon River Intake &mdash; Fleur</td><td>Intake (IN)</td><td>Surface water</td></tr>
+        </table>
+
+        <h3>What this dashboard uses</h3>
+        <ul>
+            <li>
+                <strong>Violations</strong> &mdash; compliance violations reported
+                to EPA. DMWW has 3 violations on record: a TTHM treatment technique
+                violation (2017, health-based), a gross alpha monitoring/reporting
+                violation (2009&ndash;2018), and a combined radium monitoring/reporting
+                violation (2018). Notably, there are <strong>no nitrate MCL
+                violations</strong> &mdash; the treatment plant has kept finished-water
+                nitrate below 10 mg/L despite source-water exceedances.
+            </li>
+            <li>
+                <strong>Lead and Copper Rule (LCR) samples</strong> &mdash;
+                90th-percentile tap-water measurements for lead and copper. These are
+                true treated-water samples collected at customer taps. DMWW's lead
+                results are consistently 0.000 mg/L (non-detect).
+            </li>
+        </ul>
+
+        <h3>API limitations</h3>
+        <p>
+            The EPA Envirofacts REST API exposes only a subset of SDWIS data:
+        </p>
+        <ul>
+            <li><strong>Available via API:</strong> system records
+                (<code>WATER_SYSTEM</code>), facility records
+                (<code>WATER_SYSTEM_FACILITY</code>), violations
+                (<code>VIOLATION</code>), LCR sample results
+                (<code>LCR_SAMPLE_RESULT</code>), and geographic area.</li>
+            <li><strong>Not available via API:</strong> routine compliance sample
+                results (e.g., quarterly nitrate measurements from finished water).
+                This data lives only in the SDWIS Federal Reporting Services system
+                (<code>sdwis.epa.gov</code>), which is an Oracle APEX application
+                without a REST API. The ECHO API (<code>echodata.epa.gov</code>)
+                also provides SDWA data but is aggressively rate-limited (300
+                requests/hour).</li>
+        </ul>
+        <p>
+            This means the dashboard can show violations and lead/copper tap results,
+            but <strong>cannot programmatically pull DMWW's quarterly nitrate
+            compliance results</strong> for treated water. Those numbers are
+            available in DMWW's annual Consumer Confidence Report PDF.
+        </p>
+
+        <h3>API endpoints used</h3>
+        <table>
+            <tr><th>Service</th><th>URL</th></tr>
+            <tr>
+                <td>System lookup</td>
+                <td><code>https://data.epa.gov/efservice/WATER_SYSTEM/PWSID/IA7727031/XML</code></td>
+            </tr>
+            <tr>
+                <td>Violations</td>
+                <td><code>https://data.epa.gov/efservice/VIOLATION/PWSID/IA7727031/XML</code></td>
+            </tr>
+            <tr>
+                <td>LCR samples</td>
+                <td><code>https://data.epa.gov/efservice/LCR_SAMPLE_RESULT/PWSID/IA7727031/XML</code></td>
+            </tr>
+            <tr>
+                <td>Facilities</td>
+                <td><code>https://data.epa.gov/efservice/WATER_SYSTEM_FACILITY/PWSID/IA7727031/XML</code></td>
+            </tr>
+        </table>
+
+        <h3>Links</h3>
+        <ul>
+            <li><a href="https://www.epa.gov/ground-water-and-drinking-water/safe-drinking-water-information-system-sdwis-federal-reporting">SDWIS overview</a></li>
+            <li><a href="https://echo.epa.gov/">ECHO search</a></li>
+            <li><a href="https://programs.iowadnr.gov/sourcewater/SystemDetail?pwsid=7727031">Iowa DNR Source Water Protection &mdash; DMWW</a></li>
+        </ul>
+    </div>
+
+    <!-- ───────────────── DMWW ───────────────── -->
+    <h2 id="dmww">Des Moines Water Works (DMWW)</h2>
+    <div class="card">
+        <p>
+            <span class="tag tag-secondary">Reference only</span>
+        </p>
+
+        <h3>Organization</h3>
+        <p>
+            <strong>Des Moines Water Works</strong> is a publicly owned, municipal
+            water utility that provides drinking water to <strong>246,055
+            people</strong> (per EPA SDWIS) through 94,000 service connections in
+            the Des Moines metropolitan area. It is the largest water utility in
+            Iowa, headquartered at 2201 George Flagg Parkway in Water Works Park.
+        </p>
+        <p>
+            DMWW draws raw water from two surface-water sources via its Fleur Drive
+            treatment plant:
+        </p>
+        <ul>
+            <li><strong>Raccoon River</strong> (intake facility ID 13898) &mdash;
+                the primary source and the one monitored by the USGS sensor on this
+                dashboard</li>
+            <li><strong>Des Moines River</strong> (intake facility ID 13897)</li>
+        </ul>
+        <p>
+            The utility operates the world's largest nitrate-removal facility,
+            which is activated when source-water nitrate exceeds safe levels
+            &mdash; a process that costs millions of dollars annually. Despite
+            source-water nitrate routinely exceeding 10 mg/L during spring runoff,
+            DMWW has <strong>zero nitrate MCL violations</strong> on its EPA
+            compliance record, demonstrating the effectiveness of the treatment.
+        </p>
+
+        <h3>EPA compliance record</h3>
+        <table>
+            <tr><th>PWSID</th><td><code>IA7727031</code></td></tr>
+            <tr><th>System type</th><td>Community Water System (CWS)</td></tr>
+            <tr><th>Source</th><td>Surface water, purchased (SWP)</td></tr>
+            <tr><th>Violations on record</th><td>3 (TTHM treatment technique, gross alpha monitoring, radium monitoring &mdash; none for nitrate)</td></tr>
+            <tr><th>Lead (LCR 90th %ile)</th><td>0.000 mg/L (non-detect across all sampling periods)</td></tr>
+        </table>
+
+        <h3>Data availability</h3>
+        <p>
+            DMWW does <strong>not</strong> publish a public REST API for water
+            quality data. Their primary public disclosures are:
+        </p>
+        <ul>
+            <li><strong>Annual Water Quality Report</strong> (Consumer Confidence
+                Report) &mdash; published as a PDF, typically mid-year, covering the
+                prior calendar year's compliance testing results. This is the only
+                public source of DMWW's quarterly finished-water nitrate numbers.</li>
+            <li><strong>Website updates</strong> &mdash; DMWW occasionally posts
+                current nitrate levels and source-water conditions on their website
+                during high-nitrate events.</li>
+        </ul>
+        <p>
+            This dashboard bridges the gap by pulling from three federal systems:
+            USGS (raw-water sensors), WQP (environmental lab samples), and SDWIS
+            (compliance violations and LCR tap-water results). The one missing
+            piece &mdash; routine quarterly nitrate compliance samples from treated
+            water &mdash; is not available through any REST API and would require
+            parsing DMWW's annual PDF report.
+        </p>
+
+        <h3>Links</h3>
+        <ul>
+            <li><a href="https://www.dmww.com/">Des Moines Water Works</a></li>
+            <li><a href="https://www.dmww.com/water-quality/">DMWW Water Quality page</a></li>
+        </ul>
+    </div>
+
+    <!-- ───────────────── IIHR / IWQIS ───────────────── -->
+    <h2 id="iihr-iwqis">IIHR &mdash; Iowa Water Quality Information System (IWQIS)</h2>
+    <div class="card">
+        <p>
+            <span class="tag tag-secondary">Potential future source</span>
+        </p>
+
+        <h3>Organization</h3>
+        <p>
+            <strong>IIHR &mdash; Hydroscience &amp; Engineering</strong> is a research
+            institute at the University of Iowa. IIHR operates the
+            <strong>Iowa Water Quality Information System (IWQIS)</strong>, a dense
+            real-time sensor network that monitors nitrate concentrations across
+            Iowa's rivers and streams.
+        </p>
+        <p>
+            The IWQIS network includes sensors on the Raccoon River and its
+            tributaries, providing high-resolution nitrate data that complements the
+            USGS gauging network. The sensors use the same optical nitrate measurement
+            technology (UV absorption) as the USGS in-situ sensors.
+        </p>
+
+        <h3>Data availability</h3>
+        <p>
+            IWQIS provides a web-based data portal with export capabilities.
+            A formally documented public API may or may not exist &mdash; the
+            system is primarily a research tool. If accessible, IWQIS data could
+            provide additional high-resolution nitrate readings for Raccoon River
+            tributaries not covered by the USGS network.
+        </p>
+
+        <h3>Links</h3>
+        <ul>
+            <li><a href="https://iwqis.iowawis.org/">IWQIS portal</a></li>
+            <li><a href="https://www.iihr.uiowa.edu/">IIHR &mdash; Hydroscience &amp; Engineering</a></li>
+        </ul>
+    </div>
+
+    <!-- ───────────────── Iowa DNR ───────────────── -->
+    <h2 id="iowa-dnr">Iowa Department of Natural Resources (DNR)</h2>
+    <div class="card">
+        <p>
+            <span class="tag tag-secondary">Indirect source</span>
+        </p>
+
+        <h3>Organization</h3>
+        <p>
+            The <strong>Iowa DNR</strong> is the state agency responsible for
+            environmental regulation and natural resource management in Iowa. The
+            DNR's <strong>Ambient Water Monitoring Program</strong> conducts
+            regular sampling of Iowa's rivers, lakes, and streams for a broad
+            suite of water quality parameters.
+        </p>
+
+        <h3>Relationship to this dashboard</h3>
+        <p>
+            Most Iowa DNR ambient monitoring data flows into the
+            <strong>EPA Water Quality Portal</strong> through the WQX
+            (Water Quality Exchange) reporting system. When you see WQP results
+            for Polk County, a significant portion originates from Iowa DNR
+            monitoring programs. The dashboard accesses this data through WQP
+            rather than querying Iowa DNR systems directly.
+        </p>
+
+        <h3>Links</h3>
+        <ul>
+            <li><a href="https://www.iowadnr.gov/Environmental-Protection/Water-Quality">Iowa DNR Water Quality</a></li>
+        </ul>
+    </div>
+
+    <!-- ───────────────── Raw vs Treated ───────────────── -->
+    <h2 id="raw-vs-treated">Understanding Raw vs. Treated Water</h2>
+    <div class="card">
+        <h3>What the dashboard shows</h3>
+        <p>
+            This dashboard displays data from both sides of the treatment plant.
+            Understanding which is which is critical to interpreting the charts
+            correctly:
+        </p>
+        <table>
+            <tr><th></th><th>Raw (source) water</th><th>Treated (finished) water</th></tr>
+            <tr>
+                <td><strong>What it is</strong></td>
+                <td>Water in the river before DMWW treats it</td>
+                <td>Water after treatment, delivered to taps</td>
+            </tr>
+            <tr>
+                <td><strong>Sources on this dashboard</strong></td>
+                <td>USGS NWIS (sensor), EPA WQP (lab samples)</td>
+                <td>EPA SDWIS (violations, LCR tap samples)</td>
+            </tr>
+            <tr>
+                <td><strong>Nitrate context</strong></td>
+                <td>Routinely exceeds 10 mg/L during spring runoff; spikes above 20 mg/L observed</td>
+                <td>Always below 10 mg/L MCL (zero nitrate violations on record)</td>
+            </tr>
+            <tr>
+                <td><strong>Shown in charts</strong></td>
+                <td>Time-series lines and shaded bands</td>
+                <td>Compliance table below charts</td>
+            </tr>
+            <tr>
+                <td><strong>Badge on dashboard</strong></td>
+                <td style="color:#2a9d8f; font-weight:600;">RAW WATER</td>
+                <td style="color:#e63946; font-weight:600;">TREATED WATER</td>
+            </tr>
+        </table>
+
+        <h3>Why the distinction matters</h3>
+        <p>
+            The EPA MCL threshold line (10 mg/L for nitrate) on the charts applies
+            to <em>treated</em> water at the tap. Seeing source-water readings
+            above 10 mg/L does <strong>not</strong> mean a violation occurred &mdash;
+            it means the treatment plant was working to bring that number down.
+            The gap between source-water peaks and the MCL line is a visual proxy
+            for how hard the nitrate removal facility is working.
+        </p>
+    </div>
+
+    <!-- ───────────────── Regulatory context ───────────────── -->
+    <h2 id="regulatory">Regulatory Context</h2>
+    <div class="card">
+        <h3>EPA Maximum Contaminant Level (MCL) for Nitrate</h3>
+        <p>
+            The EPA sets the MCL for nitrate (measured as nitrogen) at
+            <strong>10 mg/L</strong> under the Safe Drinking Water Act. This is a
+            legally enforceable standard for finished (treated) drinking water.
+            Public water systems that exceed the MCL must notify their customers
+            and take corrective action.
+        </p>
+        <p>
+            The dashboard draws this threshold as a reference line on nitrate
+            charts. Note that the threshold applies to <em>treated</em> water at
+            the tap, not to source water in the river. Source-water nitrate
+            routinely exceeds 10 mg/L during spring runoff &mdash; that is
+            precisely why DMWW operates its nitrate removal facility.
+        </p>
+
+        <h3>Why nitrate matters</h3>
+        <ul>
+            <li><strong>Health</strong> &mdash; Elevated nitrate in drinking water
+                is associated with methemoglobinemia ("blue baby syndrome") in
+                infants and may be linked to other health effects at chronic
+                exposure levels.</li>
+            <li><strong>Cost</strong> &mdash; Nitrate removal is the single most
+                expensive treatment process DMWW operates, costing millions of
+                dollars per year in chemicals, energy, and waste disposal.</li>
+            <li><strong>Agriculture</strong> &mdash; The primary source of nitrate
+                in Iowa rivers is fertilizer applied to row crops (corn and
+                soybeans). Tile drainage systems efficiently transport dissolved
+                nitrate from fields to streams, particularly during wet spring
+                conditions.</li>
+        </ul>
+    </div>
+
+    <p style="margin-top:2rem; font-size:0.8rem; color:var(--muted); text-align:center;">
+        <a href="index.html" style="color:var(--accent);">&larr; Back to dashboard</a>
+    </p>
+</body>
+</html>

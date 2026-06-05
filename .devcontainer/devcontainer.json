@@ -1,0 +1,48 @@
+{
+  "name": "Des Moines Water Quality",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "USER_UID": "${localEnv:HOST_UID:502}",
+      "USER_GID": "${localEnv:HOST_GID:20}"
+    }
+  },
+  "remoteEnv": {
+    "USGS_API_TOKEN": "${localEnv:USGS_API_TOKEN}"
+  },
+  "postCreateCommand": "rustc --version && cargo --version && wasm-pack --version && rustup target list --installed",
+  "mounts": [
+    "source=hd2o-claude-config,target=/home/aiAssistant/.claude,type=volume",
+    "source=hd2o-cargo-registry,target=/opt/rust/cargo/registry,type=volume",
+    "source=hd2o-cargo-target,target=/workspaces/${localWorkspaceFolderBasename}/target,type=volume"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "rust-lang.rust-analyzer",
+        "tamasfe.even-better-toml"
+      ],
+      "settings": {
+        "files.watcherExclude": {
+          "**/target/**": true,
+          "**/.git/objects/**": true,
+          "**/web/pkg/**": true
+        },
+        "files.exclude": {
+          "**/target": true
+        },
+        "search.exclude": {
+          "**/target": true,
+          "**/web/pkg": true
+        }
+      }
+    }
+  },
+  "remoteUser": "aiAssistant",
+  "userEnvProbe": "loginShell",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "Web (static page)", "onAutoForward": "openBrowser" }
+  }
+}

@@ -1,0 +1,418 @@
+[
+  {
+    "year_month": "2025-01",
+    "characteristic": "nitrate",
+    "mean": 2.1578947368421053,
+    "min": 0.0,
+    "max": 5.0,
+    "count": 19
+  },
+  {
+    "year_month": "2025-02",
+    "characteristic": "nitrate",
+    "mean": 2.4482758620689653,
+    "min": 0.0,
+    "max": 10.0,
+    "count": 29
+  },
+  {
+    "year_month": "2025-03",
+    "characteristic": "nitrate",
+    "mean": 2.652173913043478,
+    "min": 0.0,
+    "max": 20.0,
+    "count": 115
+  },
+  {
+    "year_month": "2025-04",
+    "characteristic": "nitrate",
+    "mean": 4.015503875968992,
+    "min": 0.0,
+    "max": 20.0,
+    "count": 129
+  },
+  {
+    "year_month": "2025-05",
+    "characteristic": "nitrate",
+    "mean": 5.211658536585367,
+    "min": 0.0,
+    "max": 20.0,
+    "count": 205
+  },
+  {
+    "year_month": "2025-06",
+    "characteristic": "nitrate",
+    "mean": 9.648993288590605,
+    "min": 0.0,
+    "max": 50.0,
+    "count": 149
+  },
+  {
+    "year_month": "2025-07",
+    "characteristic": "nitrate",
+    "mean": 7.481208053691274,
+    "min": 0.0,
+    "max": 50.0,
+    "count": 149
+  },
+  {
+    "year_month": "2025-08",
+    "characteristic": "nitrate",
+    "mean": 6.583221476510068,
+    "min": 0.0,
+    "max": 50.0,
+    "count": 149
+  },
+  {
+    "year_month": "2025-09",
+    "characteristic": "nitrate",
+    "mean": 3.417791164658634,
+    "min": 0.0,
+    "max": 20.0,
+    "count": 249
+  },
+  {
+    "year_month": "2025-10",
+    "characteristic": "nitrate",
+    "mean": 6.702702702702701,
+    "min": 0.0,
+    "max": 8.5,
+    "count": 37
+  },
+  {
+    "year_month": "2025-11",
+    "characteristic": "nitrate",
+    "mean": 8.120000000000001,
+    "min": 0.0,
+    "max": 10.0,
+    "count": 35
+  },
+  {
+    "year_month": "2025-12",
+    "characteristic": "nitrate",
+    "mean": 4.17625,
+    "min": 0.0,
+    "max": 13.5,
+    "count": 80
+  },
+  {
+    "year_month": "2026-01",
+    "characteristic": "nitrate",
+    "mean": 5.767741935483872,
+    "min": 0.0,
+    "max": 20.0,
+    "count": 93
+  },
+  {
+    "year_month": "2026-02",
+    "characteristic": "nitrate",
+    "mean": 5.131111111111111,
+    "min": 0.0,
+    "max": 20.0,
+    "count": 90
+  },
+  {
+    "year_month": "2026-03",
+    "characteristic": "nitrate",
+    "mean": 4.913157894736843,
+    "min": 0.0,
+    "max": 20.0,
+    "count": 152
+  },
+  {
+    "year_month": "2026-04",
+    "characteristic": "nitrate",
+    "mean": 6.482312925170068,
+    "min": 0.0,
+    "max": 20.0,
+    "count": 147
+  },
+  {
+    "year_month": "2026-05",
+    "characteristic": "nitrate",
+    "mean": 14.805816554809837,
+    "min": 0.0,
+    "max": 50.0,
+    "count": 894
+  },
+  {
+    "year_month": "2026-06",
+    "characteristic": "nitrate",
+    "mean": 14.275968992248055,
+    "min": 12.4,
+    "max": 17.7,
+    "count": 258
+  },
+  {
+    "year_month": "2025-01",
+    "characteristic": "ph",
+    "mean": 6.857142857142857,
+    "min": 6.0,
+    "max": 8.0,
+    "count": 21
+  },
+  {
+    "year_month": "2025-02",
+    "characteristic": "ph",
+    "mean": 6.796666666666667,
+    "min": 6.0,
+    "max": 8.0,
+    "count": 30
+  },
+  {
+    "year_month": "2025-03",
+    "characteristic": "ph",
+    "mean": 7.207758620689655,
+    "min": 6.0,
+    "max": 9.0,
+    "count": 116
+  },
+  {
+    "year_month": "2025-04",
+    "characteristic": "ph",
+    "mean": 7.757692307692308,
+    "min": 6.0,
+    "max": 9.0,
+    "count": 130
+  },
+  {
+    "year_month": "2025-05",
+    "characteristic": "ph",
+    "mean": 7.468571428571429,
+    "min": 5.0,
+    "max": 9.0,
+    "count": 175
+  },
+  {
+    "year_month": "2025-06",
+    "characteristic": "ph",
+    "mean": 7.992,
+    "min": 6.0,
+    "max": 9.0,
+    "count": 125
+  },
+  {
+    "year_month": "2025-07",
+    "characteristic": "ph",
+    "mean": 7.966101694915254,
+    "min": 7.0,
+    "max": 9.0,
+    "count": 118
+  },
+  {
+    "year_month": "2025-08",
+    "characteristic": "ph",
+    "mean": 8.194915254237289,
+    "min": 5.0,
+    "max": 9.0,
+    "count": 118
+  },
+  {
+    "year_month": "2025-09",
+    "characteristic": "ph",
+    "mean": 7.8469945355191255,
+    "min": 6.0,
+    "max": 9.0,
+    "count": 183
+  },
+  {
+    "year_month": "2025-10",
+    "characteristic": "ph",
+    "mean": 7.833333333333333,
+    "min": 6.0,
+    "max": 9.0,
+    "count": 6
+  },
+  {
+    "year_month": "2025-11",
+    "characteristic": "ph",
+    "mean": 7.6,
+    "min": 7.0,
+    "max": 9.0,
+    "count": 5
+  },
+  {
+    "year_month": "2025-12",
+    "characteristic": "ph",
+    "mean": 7.0,
+    "min": 6.0,
+    "max": 9.0,
+    "count": 49
+  },
+  {
+    "year_month": "2026-01",
+    "characteristic": "ph",
+    "mean": 7.111111111111111,
+    "min": 6.0,
+    "max": 9.0,
+    "count": 63
+  },
+  {
+    "year_month": "2026-02",
+    "characteristic": "ph",
+    "mean": 7.096774193548387,
+    "min": 5.0,
+    "max": 9.0,
+    "count": 62
+  },
+  {
+    "year_month": "2026-03",
+    "characteristic": "ph",
+    "mean": 7.520661157024794,
+    "min": 6.0,
+    "max": 9.0,
+    "count": 121
+  },
+  {
+    "year_month": "2026-04",
+    "characteristic": "ph",
+    "mean": 7.825396825396825,
+    "min": 6.0,
+    "max": 9.0,
+    "count": 126
+  },
+  {
+    "year_month": "2026-05",
+    "characteristic": "ph",
+    "mean": 8.220338983050848,
+    "min": 7.0,
+    "max": 9.0,
+    "count": 59
+  },
+  {
+    "year_month": "2025-01",
+    "characteristic": "turbidity",
+    "mean": 1.8,
+    "min": 1.8,
+    "max": 1.8,
+    "count": 1
+  },
+  {
+    "year_month": "2025-02",
+    "characteristic": "turbidity",
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "count": 1
+  },
+  {
+    "year_month": "2025-03",
+    "characteristic": "turbidity",
+    "mean": 21.0,
+    "min": 21.0,
+    "max": 21.0,
+    "count": 1
+  },
+  {
+    "year_month": "2025-04",
+    "characteristic": "turbidity",
+    "mean": 5.3,
+    "min": 5.3,
+    "max": 5.3,
+    "count": 1
+  },
+  {
+    "year_month": "2025-06",
+    "characteristic": "discharge",
+    "mean": 3319.6428571428573,
+    "min": 1400.0,
+    "max": 6670.0,
+    "count": 28
+  },
+  {
+    "year_month": "2025-07",
+    "characteristic": "discharge",
+    "mean": 5276.451612903225,
+    "min": 2100.0,
+    "max": 11000.0,
+    "count": 31
+  },
+  {
+    "year_month": "2025-08",
+    "characteristic": "discharge",
+    "mean": 4625.4838709677415,
+    "min": 1180.0,
+    "max": 10000.0,
+    "count": 31
+  },
+  {
+    "year_month": "2025-09",
+    "characteristic": "discharge",
+    "mean": 1142.2333333333333,
+    "min": 737.0,
+    "max": 2150.0,
+    "count": 30
+  },
+  {
+    "year_month": "2025-10",
+    "characteristic": "discharge",
+    "mean": 1003.1290322580645,
+    "min": 689.0,
+    "max": 1650.0,
+    "count": 31
+  },
+  {
+    "year_month": "2025-11",
+    "characteristic": "discharge",
+    "mean": 863.0666666666667,
+    "min": 452.0,
+    "max": 1130.0,
+    "count": 30
+  },
+  {
+    "year_month": "2025-12",
+    "characteristic": "discharge",
+    "mean": 1480.8387096774193,
+    "min": 411.0,
+    "max": 2870.0,
+    "count": 31
+  },
+  {
+    "year_month": "2026-01",
+    "characteristic": "discharge",
+    "mean": 1750.6774193548388,
+    "min": 613.0,
+    "max": 4690.0,
+    "count": 31
+  },
+  {
+    "year_month": "2026-02",
+    "characteristic": "discharge",
+    "mean": 666.8214285714286,
+    "min": 334.0,
+    "max": 1130.0,
+    "count": 28
+  },
+  {
+    "year_month": "2026-03",
+    "characteristic": "discharge",
+    "mean": 3144.516129032258,
+    "min": 1030.0,
+    "max": 8530.0,
+    "count": 31
+  },
+  {
+    "year_month": "2026-04",
+    "characteristic": "discharge",
+    "mean": 5002.666666666667,
+    "min": 2410.0,
+    "max": 9450.0,
+    "count": 30
+  },
+  {
+    "year_month": "2026-05",
+    "characteristic": "discharge",
+    "mean": 2776.1284403669724,
+    "min": 1390.0,
+    "max": 3410.0,
+    "count": 1090
+  },
+  {
+    "year_month": "2026-06",
+    "characteristic": "discharge",
+    "mean": 2212.9681978798585,
+    "min": 1970.0,
+    "max": 2400.0,
+    "count": 283
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "pwsid": "IA7727031",
+    "sample_id": "IA43403",
+    "contaminant_code": "PB90",
+    "contaminant_name": "Lead (90th percentile)",
+    "sample_measure": 0.0,
+    "unit": "mg/L"
+  },
+  {
+    "pwsid": "IA7727031",
+    "sample_id": "IA43633",
+    "contaminant_code": "PB90",
+    "contaminant_name": "Lead (90th percentile)",
+    "sample_measure": 0.0,
+    "unit": "mg/L"
+  },
+  {
+    "pwsid": "IA7727031",
+    "sample_id": "IA45153",
+    "contaminant_code": "PB90",
+    "contaminant_name": "Lead (90th percentile)",
+    "sample_measure": 0.0,
+    "unit": "mg/L"
+  },
+  {
+    "pwsid": "IA7727031",
+    "sample_id": "IA46315",
+    "contaminant_code": "PB90",
+    "contaminant_name": "Lead (90th percentile)",
+    "sample_measure": 0.0,
+    "unit": "mg/L"
+  },
+  {
+    "pwsid": "IA7727031",
+    "sample_id": "IA47366",
+    "contaminant_code": "PB90",
+    "contaminant_name": "Lead (90th percentile)",
+    "sample_measure": 0.0,
+    "unit": "mg/L"
+  },
+  {
+    "pwsid": "IA7727031",
+    "sample_id": "IA49990",
+    "contaminant_code": "PB90",
+    "contaminant_name": "Lead (90th percentile)",
+    "sample_measure": 0.0,
+    "unit": "mg/L"
+  }
+]

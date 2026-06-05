@@ -1,0 +1,35 @@
+[
+  {
+    "pwsid": "IA7727031",
+    "pws_name": "DES MOINES WATER WORKS",
+    "contaminant_code": "0200",
+    "contaminant_name": "Total Trihalomethanes (TTHM)",
+    "violation_code": "41",
+    "violation_category": "TT",
+    "compliance_begin": "2017-05-01",
+    "compliance_end": "2017-05-31",
+    "is_health_based": true
+  },
+  {
+    "pwsid": "IA7727031",
+    "pws_name": "DES MOINES WATER WORKS",
+    "contaminant_code": "1024",
+    "contaminant_name": "Gross Alpha (excl. radon & uranium)",
+    "violation_code": "03",
+    "violation_category": "MR",
+    "compliance_begin": "2009-10-01",
+    "compliance_end": "2018-09-30",
+    "is_health_based": false
+  },
+  {
+    "pwsid": "IA7727031",
+    "pws_name": "DES MOINES WATER WORKS",
+    "contaminant_code": "0800",
+    "contaminant_name": "Combined Radium (226+228)",
+    "violation_code": "36",
+    "violation_category": "MR",
+    "compliance_begin": "2018-11-01",
+    "compliance_end": "2018-11-30",
+    "is_health_based": false
+  }
+]
