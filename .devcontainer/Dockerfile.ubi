@@ -1,0 +1,88 @@
+# UBI variant of the devcontainer image — for when the xpai base migrates from
+# Ubuntu 24.04 to Red Hat UBI 10 Minimal (FIPS). Mirrors ./Dockerfile but uses
+# microdnf + RHEL package names instead of apt. NOT yet wired into
+# devcontainer.json — to try it, point "build.dockerfile" at this file.
+#
+# This base (sha256:de45a52b…) provides: Claude Code CLI, git, curl, jq,
+# ripgrep, fd — on UBI 10 Minimal with FIPS crypto policy enabled and the
+# aiAssistant user at uid/gid 1001.
+# See: https://github.com/rise8-us/xpai-ai-assistant-container
+FROM ghcr.io/rise8-us/xpai/ai-assistant-home@sha256:de45a52b58285e7baf60d265399454e006876b35dc0bf4222b4d2055eabecf3d
+
+USER root
+
+# Build prerequisites for the Rust workspace, RHEL package names:
+#  - gcc / gcc-c++ / make: C/C++ toolchain for native crate builds and -sys
+#    crates (the apt "build-essential" equivalent).
+#  - openssl-devel + pkgconf-pkg-config: link/probe system OpenSSL. ureq+rustls
+#    (the CLAUDE.md default) needs none of this, but reqwest+native-tls does, so
+#    keep that door open. Note the base runs FIPS crypto policy.
+#  - python3: stdlib http.server to serve the static web/ page locally.
+#  - tar / gzip / xz: archive tools UBI Minimal omits; needed so rustup-init can
+#    unpack the toolchain components it downloads.
+#  - which: UBI Minimal omits it, but the wasm-pack installer script requires it.
+#  - procps-ng + lsof: process/port inspection during development.
+RUN microdnf install -y --nodocs \
+        gcc \
+        gcc-c++ \
+        make \
+        openssl-devel \
+        pkgconf-pkg-config \
+        python3 \
+        tar \
+        gzip \
+        xz \
+        which \
+        procps-ng \
+        lsof \
+    && microdnf clean all && rm -rf /var/cache/yum
+
+# GitHub CLI from its official RPM repo. Pulling the upstream .repo file (rather
+# than hand-authoring one) keeps the correct baseurl + GPG key in GitHub's hands.
+RUN curl -fsSL https://cli.github.com/packages/rpm/gh-cli.repo \
+        -o /etc/yum.repos.d/gh-cli.repo && \
+    microdnf install -y --nodocs gh && \
+    microdnf clean all && rm -rf /var/cache/yum
+
+ARG USER_UID=502
+ARG USER_GID=20
+
+# Align aiAssistant's UID/GID with the host bind-mount owner so the container
+# user can write into the workspace. Defaults match macOS (uid 502 / staff gid 20);
+# override via build args from devcontainer.json for other hosts. On this base
+# aiAssistant starts at 1001:1001.
+#
+# getent is absent on UBI Minimal, so detect a pre-existing target group by
+# scanning /etc/group: if USER_GID already belongs to another group (e.g. gid 20
+# is "dialout" on RHEL), join it; otherwise renumber aiAssistant's own group.
+RUN existing_group="$(grep -E "^[^:]*:[^:]*:${USER_GID}:" /etc/group | head -1 | cut -d: -f1)"; \
+    if [ -n "$existing_group" ] && [ "$existing_group" != "aiAssistant" ]; then \
+        usermod -g ${USER_GID} aiAssistant; \
+    else \
+        groupmod -g ${USER_GID} aiAssistant; \
+    fi && \
+    usermod -u ${USER_UID} aiAssistant && \
+    chown -R ${USER_UID}:${USER_GID} /home/aiAssistant
+
+# Rust lives under /opt/rust (owned by aiAssistant so cargo can write its
+# registry and build caches), installed via rustup. RUSTUP_HOME/CARGO_HOME are
+# pinned here so they're stable mount points for the named cache volumes in
+# devcontainer.json. rustup honors SSL_CERT_FILE (set by the base to the RHEL CA
+# bundle, which includes the Zscaler root), so TLS works behind the proxy.
+ENV RUSTUP_HOME=/opt/rust/rustup \
+    CARGO_HOME=/opt/rust/cargo \
+    PATH=/opt/rust/cargo/bin:${PATH}
+
+RUN mkdir -p /opt/rust && chown -R aiAssistant:aiAssistant /opt/rust
+
+USER aiAssistant
+
+# Stable toolchain + rustfmt/clippy for the native CLI and core crates, the
+# wasm32-unknown-unknown target for the browser crate, and wasm-pack (prebuilt
+# binary via the official installer) for `wasm-pack build --target web`.
+RUN curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | \
+        sh -s -- -y --no-modify-path --default-toolchain stable --profile minimal && \
+    rustup component add rustfmt clippy && \
+    rustup target add wasm32-unknown-unknown && \
+    curl --proto '=https' --tlsv1.2 -fsSL \
+        https://rustwasm.github.io/wasm-pack/installer/init.sh | sh

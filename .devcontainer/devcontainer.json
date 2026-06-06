@@ -1,7 +1,7 @@
 {
   "name": "Des Moines Water Quality",
   "build": {
-    "dockerfile": "Dockerfile",
+    "dockerfile": "Dockerfile.ubi",
     "args": {
       "USER_UID": "${localEnv:HOST_UID:502}",
       "USER_GID": "${localEnv:HOST_GID:20}"
