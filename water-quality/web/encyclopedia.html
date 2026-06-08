@@ -500,16 +500,60 @@
         <p>
             This dashboard bridges the gap by pulling from three federal systems:
             USGS (raw-water sensors), WQP (environmental lab samples), and SDWIS
-            (compliance violations and LCR tap-water results). The one missing
-            piece &mdash; routine quarterly nitrate compliance samples from treated
-            water &mdash; is not available through any REST API and would require
-            parsing DMWW's annual PDF report.
+            (compliance violations and LCR tap-water results). The remaining piece
+            &mdash; finished-water nitrate &mdash; is not available through any REST
+            API; the <strong>Treated / Compliance</strong> view fills it from a
+            curated dataset transcribed from CIWW (see below) and the annual CCR.
         </p>
 
         <h3>Links</h3>
         <ul>
             <li><a href="https://www.dmww.com/">Des Moines Water Works</a></li>
             <li><a href="https://www.dmww.com/water-quality/">DMWW Water Quality page</a></li>
+        </ul>
+    </div>
+
+    <!-- ───────────────── CIWW (curated finished-water) ───────────────── -->
+    <h2 id="ciww">Central Iowa Water Works (CIWW) &mdash; finished-water nitrate</h2>
+    <div class="card">
+        <p>
+            <span class="tag tag-secondary">Curated dataset &mdash; not a live API</span>
+        </p>
+
+        <h3>What it is</h3>
+        <p>
+            <strong>Central Iowa Water Works</strong> is the regional consolidation
+            that now operates the DMWW treatment plants. During watering-restriction
+            (Stage III) periods it publishes <strong>daily finished-water nitrate</strong>
+            (mg/L as N) for both plants &mdash; <strong>Fleur Drive</strong> and
+            <strong>L.D. McMullen</strong> &mdash; alongside the raw Raccoon and Des
+            Moines River readings. This is the closest thing to a public treated-water
+            nitrate time series, and it powers the treated-nitrate lines on the
+            <strong>Treated / Compliance</strong> view.
+        </p>
+
+        <h3>Why it is curated, not fetched live</h3>
+        <p>
+            The readings are published as <strong>narrative paragraphs</strong>, not a
+            table or feed, and only during high-nitrate season. The annual DMWW Consumer
+            Confidence Report (CCR) adds one finished-water high per year, but its tables
+            are embedded <strong>images</strong> in a PDF and cannot be parsed. So, per the
+            project's ground rules, these values are <strong>manually transcribed</strong>
+            into a clearly-labeled module (<code>crates/cli/src/ciww.rs</code>) with their
+            source URLs and a capture date recorded. They are emitted as treated
+            <code>Record</code>s (sources <code>ciww</code> and <code>dmww_ccr</code>) into
+            <code>treated.json</code> &mdash; deliberately kept separate from the raw
+            dataset so the historical raw rollup is never polluted.
+        </p>
+        <p>
+            <strong>To refresh:</strong> re-read the CIWW page and latest CCR, transcribe new
+            dated readings into <code>ciww.rs</code>, and re-run <code>wq --source ciww</code>.
+        </p>
+
+        <h3>Links</h3>
+        <ul>
+            <li><a href="https://ciww.gov/stage-iii-daily-updates/">CIWW Stage III Daily Updates</a></li>
+            <li><a href="https://cms9files.revize.com/desmoineswater/2024DMWWCCR.pdf">2024 DMWW Water Quality Report (CCR, PDF)</a></li>
         </ul>
     </div>
 

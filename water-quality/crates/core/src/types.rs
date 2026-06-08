@@ -8,6 +8,10 @@ pub enum Source {
     UsgsNwis,
     Wqp,
     Sdwis,
+    /// Central Iowa Water Works — curated finished-water (treated) readings.
+    Ciww,
+    /// DMWW annual Consumer Confidence Report — curated treated-water values.
+    DmwwCcr,
 }
 
 /// Whether this measurement is from raw (untreated) or treated water.
@@ -124,4 +128,30 @@ pub struct ThresholdFlag {
 /// raw API response text into normalized Records.
 pub trait SourceParser {
     fn parse(&self, raw: &str) -> Result<Vec<Record>, crate::parsers::ParseError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_source_serde_roundtrip() {
+        for (src, expected) in [
+            (Source::UsgsNwis, "\"usgs_nwis\""),
+            (Source::Wqp, "\"wqp\""),
+            (Source::Sdwis, "\"sdwis\""),
+            (Source::Ciww, "\"ciww\""),
+            (Source::DmwwCcr, "\"dmww_ccr\""),
+        ] {
+            let json = serde_json::to_string(&src).unwrap();
+            assert_eq!(json, expected);
+            let back: Source = serde_json::from_str(&json).unwrap();
+            assert_eq!(back, src);
+        }
+    }
+
+    #[test]
+    fn test_water_type_treated_serde() {
+        assert_eq!(serde_json::to_string(&WaterType::Treated).unwrap(), "\"treated\"");
+    }
 }

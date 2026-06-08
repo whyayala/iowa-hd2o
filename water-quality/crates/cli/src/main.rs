@@ -1,3 +1,4 @@
+mod ciww;
 mod fetch;
 mod output;
 
@@ -11,7 +12,7 @@ use wq_core::aggregate::monthly_rollup;
 #[derive(Parser)]
 #[command(name = "wq", about = "Des Moines Water Quality Data Puller")]
 struct Cli {
-    /// Data source to fetch: usgs, wqp, or all (default)
+    /// Data source to fetch: usgs, wqp, sdwis, ciww, or all (default)
     #[arg(long, default_value = "all")]
     source: String,
 
@@ -36,9 +37,10 @@ fn main() -> Result<()> {
 
     let mut all_records = Vec::new();
     let mut recent_records = Vec::new();
+    let mut treated_records = Vec::new();
 
     let sources: Vec<&str> = match cli.source.as_str() {
-        "all" => vec!["usgs", "wqp", "sdwis"],
+        "all" => vec!["usgs", "wqp", "sdwis", "ciww"],
         other => vec![other],
     };
 
@@ -116,17 +118,26 @@ fn main() -> Result<()> {
                     }
                 }
             }
+            "ciww" => {
+                eprintln!("Loading curated CIWW/CCR treated-water nitrate (Fleur Drive + McMullen)...");
+                let records = ciww::treated_nitrate_records();
+                eprintln!("  -> {} curated treated-water records", records.len());
+                treated_records.extend(records);
+            }
             other => {
-                eprintln!("Unknown source: {other}. Use usgs, wqp, sdwis, or all.");
+                eprintln!("Unknown source: {other}. Use usgs, wqp, sdwis, ciww, or all.");
                 std::process::exit(1);
             }
         }
     }
 
-    // Normalize all records
+    // Normalize all records. Treated (CIWW/CCR) records are kept in a SEPARATE dataset:
+    // monthly_rollup buckets by (characteristic, year-month) only, so mixing treated nitrate
+    // into all_records would corrupt the raw-water historical rollup.
     eprintln!("Normalizing {} total records...", all_records.len());
     let all_records = normalize(all_records);
     let recent_records = normalize(recent_records);
+    let treated_records = normalize(treated_records);
     eprintln!("  -> {} records after normalization", all_records.len());
 
     // Compute monthly rollups
@@ -144,6 +155,12 @@ fn main() -> Result<()> {
         .context("writing monthly.json")?;
     output::write_csv(&all_records, &out.join("records.csv"))
         .context("writing records.csv")?;
+
+    // Treated (finished) water — kept isolated from the raw dataset above.
+    if !treated_records.is_empty() {
+        output::write_json(&treated_records, &out.join("treated.json"))
+            .context("writing treated.json")?;
+    }
 
     eprintln!("Done. Output written to {}/", out.display());
     Ok(())

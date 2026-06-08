@@ -14,7 +14,17 @@ pub fn normalize(records: Vec<Record>) -> Vec<Record> {
         .into_iter()
         .filter(|r| {
             // Drop NaN, Inf, and sentinel values.
-            r.value.is_finite() && !is_sentinel(r.value)
+            if !r.value.is_finite() || is_sentinel(r.value) {
+                return false;
+            }
+            // Nitrate can never physically be zero or negative — the lab/sensor
+            // detection limit is above zero, so a 0 mg/L reading is an artifact
+            // (e.g. a non-detect reported as 0). These skew the mean and the
+            // min–max band downward, so drop them.
+            if r.characteristic == Characteristic::Nitrate && r.value <= 0.0 {
+                return false;
+            }
+            true
         })
         .map(|mut r| {
             // Ensure the unit string matches the canonical unit for the characteristic.
@@ -85,6 +95,27 @@ mod tests {
         ];
         let normalized = normalize(records);
         assert_eq!(normalized.len(), 2);
+    }
+
+    #[test]
+    fn test_zero_nitrate_removed() {
+        let records = vec![
+            make_record(Characteristic::Nitrate, 0.0, "mg/L"),   // dropped
+            make_record(Characteristic::Nitrate, -0.5, "mg/L"),  // dropped (non-physical)
+            make_record(Characteristic::Nitrate, 0.1, "mg/L"),   // kept
+            make_record(Characteristic::Nitrate, 5.0, "mg/L"),   // kept
+        ];
+        let normalized = normalize(records);
+        assert_eq!(normalized.len(), 2);
+        assert!(normalized.iter().all(|r| r.value > 0.0));
+    }
+
+    #[test]
+    fn test_zero_kept_for_non_nitrate() {
+        // A 0 reading for other characteristics (e.g. discharge) is physically valid.
+        let records = vec![make_record(Characteristic::Discharge, 0.0, "cfs")];
+        let normalized = normalize(records);
+        assert_eq!(normalized.len(), 1);
     }
 
     #[test]

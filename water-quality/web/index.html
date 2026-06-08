@@ -113,6 +113,7 @@
         <div class="tabs">
             <button class="tab active" data-view="recent">Recent (14 days)</button>
             <button class="tab" data-view="historical">Historical (12 months, bi-weekly)</button>
+            <button class="tab" data-view="treated">Treated / Compliance</button>
         </div>
         <label>
             Characteristic:
@@ -138,8 +139,12 @@
             Des Moines Water Works (PWSID IA7727031) &mdash; treated/finished water at the tap.
             Source: <a href="encyclopedia.html#epa-sdwis" style="color:var(--accent)">EPA SDWIS via Envirofacts</a>.
         </p>
-        <div id="violations-panel" class="card" style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:1rem; margin-bottom:0.75rem;"></div>
-        <div id="lcr-panel" class="card" style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:1rem;"></div>
+        <h3 style="font-size:0.95rem; margin:0.75rem 0 0.25rem;">Lead (90th percentile) &mdash; treated water at the tap</h3>
+        <div class="chart-container"><canvas id="lcr-chart"></canvas></div>
+        <div id="lcr-panel" class="card" style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:1rem; margin-bottom:0.75rem;"></div>
+        <h3 style="font-size:0.95rem; margin:0.75rem 0 0.25rem;">Compliance violations timeline</h3>
+        <div class="chart-container"><canvas id="violations-chart"></canvas></div>
+        <div id="violations-panel" class="card" style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:1rem;"></div>
     </div>
 
     <p style="margin-top:1.5rem; font-size:0.85rem;">
@@ -163,6 +168,7 @@
         let recentData = [];
         let monthlyData = [];
         let allRecords = [];
+        let treatedData = [];
 
         async function loadJson(path) {
             const resp = await fetch(path);
@@ -171,13 +177,14 @@
         }
 
         try {
-            [recentData, monthlyData, allRecords] = await Promise.all([
+            [recentData, monthlyData, allRecords, treatedData] = await Promise.all([
                 loadJson('recent.json').catch(() => []),
                 loadJson('monthly.json').catch(() => []),
                 loadJson('records.json').catch(() => []),
+                loadJson('treated.json').catch(() => []),
             ]);
             document.getElementById('status').textContent =
-                `Loaded ${recentData.length} recent + ${allRecords.length} total records, ${monthlyData.length} monthly rollups`;
+                `Loaded ${recentData.length} recent + ${allRecords.length} total records, ${monthlyData.length} monthly rollups, ${treatedData.length} treated readings`;
         } catch (e) {
             document.getElementById('status').textContent =
                 `Error loading data: ${e.message}. Run the CLI first to generate data files.`;
@@ -228,18 +235,54 @@
             if (chart) { chart.destroy(); chart = null; }
         }
 
+        // Parse a 'YYYY-MM-DD' (or longer) date string as midnight America/Chicago and
+        // return a JS Date (a real instant). Avoids the default UTC parsing of bare dates,
+        // which would render ~6 hours early once the chart converts to Central.
+        function centralDate(dateStr) {
+            return luxon.DateTime.fromISO(dateStr, { zone: 'America/Chicago' }).toJSDate();
+        }
+
         // ── Hourly aggregation helper ──────────────────────────────
-        function aggregateHourly(records) {
-            // Bucket records into 3-hour windows (floored timestamp)
+        // Buckets records into windows of `bucketHours` (default 6h) and returns the
+        // per-bucket mean/min/max/count, sorted by time.
+        function aggregateHourly(records, bucketHours = 6) {
             const buckets = new Map();
             for (const r of records) {
-                const d = new Date(r.timestamp);
-                const hour3 = Math.floor(d.getHours() / 6) * 6;
-                const key = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour3).getTime();
+                // Bucket by Central (America/Chicago) wall-clock time, floored to bucketHours,
+                // so bucket boundaries are stable regardless of the viewer's local time zone.
+                const dt = luxon.DateTime.fromJSDate(new Date(r.timestamp), { zone: 'America/Chicago' });
+                const bucketHour = Math.floor(dt.hour / bucketHours) * bucketHours;
+                const key = dt.set({ hour: bucketHour, minute: 0, second: 0, millisecond: 0 }).toMillis();
                 if (!buckets.has(key)) buckets.set(key, []);
                 buckets.get(key).push(r.value);
             }
             // Produce sorted array of { time, mean, min, max, count }
+            return [...buckets.entries()]
+                .sort((a, b) => a[0] - b[0])
+                .map(([ms, vals]) => {
+                    const sum = vals.reduce((a, b) => a + b, 0);
+                    return {
+                        time: new Date(ms),
+                        mean: sum / vals.length,
+                        min: Math.min(...vals),
+                        max: Math.max(...vals),
+                        count: vals.length,
+                    };
+                });
+        }
+
+        // ── Daily aggregation helper (Central calendar day) ────────
+        // Anchored at noon Central so daily points align with the treated plant readings
+        // (which are timestamped at noon Central).
+        function aggregateDaily(records) {
+            const buckets = new Map();
+            for (const r of records) {
+                const dt = luxon.DateTime.fromJSDate(new Date(r.timestamp), { zone: 'America/Chicago' })
+                    .set({ hour: 12, minute: 0, second: 0, millisecond: 0 });
+                const key = dt.toMillis();
+                if (!buckets.has(key)) buckets.set(key, []);
+                buckets.get(key).push(r.value);
+            }
             return [...buckets.entries()]
                 .sort((a, b) => a[0] - b[0])
                 .map(([ms, vals]) => {
@@ -394,10 +437,11 @@
         function aggregateBiweekly(records) {
             const buckets = new Map();
             for (const r of records) {
-                const d = new Date(r.timestamp);
+                // Bucket by Central (America/Chicago) calendar date.
+                const dt = luxon.DateTime.fromJSDate(new Date(r.timestamp), { zone: 'America/Chicago' });
                 // Bucket: 1st–14th = first half, 15th+ = second half
-                const half = d.getDate() < 15 ? '01' : '15';
-                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${half}`;
+                const half = dt.day < 15 ? '01' : '15';
+                const key = `${dt.year}-${String(dt.month).padStart(2, '0')}-${half}`;
                 if (!buckets.has(key)) buckets.set(key, []);
                 buckets.get(key).push(r.value);
             }
@@ -407,7 +451,7 @@
                     const sum = vals.reduce((a, b) => a + b, 0);
                     return {
                         label,
-                        time: new Date(label),
+                        time: centralDate(label),
                         mean: sum / vals.length,
                         min: Math.min(...vals),
                         max: Math.max(...vals),
@@ -527,16 +571,267 @@
                 '<span style="background:#2a9d8f; color:#fff; font-size:0.7rem; padding:0.1rem 0.4rem; border-radius:3px; font-weight:600;">RAW WATER</span>';
         }
 
+        // ── Segment splitter (no interpolation across gaps) ────────
+        function splitSegments(points, gapMs) {
+            const segs = [];
+            let cur = [];
+            for (const p of points) {
+                if (cur.length && (p.x.getTime() - cur[cur.length - 1].x.getTime() > gapMs)) {
+                    segs.push(cur);
+                    cur = [];
+                }
+                cur.push(p);
+            }
+            if (cur.length) segs.push(cur);
+            return segs;
+        }
+
+        // ── Treated view: finished-water nitrate by plant + compliance ──
+        const PLANTS = [
+            { id: 'FLEUR', name: 'Fleur Drive', color: '#0077b6' },
+            { id: 'MCMULLEN', name: 'McMullen', color: '#ff9f1c' },
+        ];
+
+        function renderTreated() {
+            destroyChart();
+            const fg = getComputedStyle(document.body).getPropertyValue('--fg');
+            const meta = CHAR_META.nitrate;
+            const GAP_MS = 3 * 24 * 60 * 60 * 1000; // break lines across gaps > 3 days
+            const ciww = treatedData.filter(r => r.source === 'ciww');
+            const ccr = treatedData.filter(r => r.source === 'dmww_ccr');
+
+            const datasets = [];
+            let tMin = Infinity, tMax = -Infinity;
+            const noteData = (t) => { tMin = Math.min(tMin, t); tMax = Math.max(tMax, t); };
+
+            // One line per treatment plant (finished water).
+            PLANTS.forEach(plant => {
+                const pts = ciww
+                    .filter(r => r.site_id === plant.id)
+                    .map(r => ({ x: new Date(r.timestamp), y: r.value }))
+                    .sort((a, b) => a.x - b.x);
+                pts.forEach(p => noteData(p.x.getTime()));
+                splitSegments(pts, GAP_MS).forEach((seg, i) => {
+                    datasets.push({
+                        label: i === 0 ? `${plant.name} (finished water)` : '',
+                        data: seg,
+                        borderColor: plant.color,
+                        backgroundColor: plant.color,
+                        borderWidth: 2,
+                        pointRadius: 2,
+                        fill: false,
+                        tension: 0.2,
+                    });
+                });
+            });
+
+            // Faint raw source-water nitrate overlay within the treated window, for contrast.
+            // Averaged into daily buckets to match the daily resolution of the treated plant data.
+            if (tMin !== Infinity) {
+                const rawRecords = filterRecords(allRecords, 'nitrate')
+                    .filter(r => r.water_type === 'raw')
+                    .filter(r => {
+                        const t = new Date(r.timestamp).getTime();
+                        return t >= tMin - GAP_MS && t <= tMax + GAP_MS;
+                    });
+                const raw = aggregateDaily(rawRecords).map(h => ({ x: h.time, y: h.mean }));
+                splitSegments(raw, GAP_MS).forEach((seg, i) => {
+                    datasets.push({
+                        label: i === 0 ? 'Raw source water (daily mean)' : '',
+                        data: seg,
+                        borderColor: 'rgba(108, 117, 125, 0.55)',
+                        backgroundColor: 'rgba(108, 117, 125, 0.55)',
+                        borderWidth: 1.5,
+                        borderDash: [5, 3],
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0.2,
+                    });
+                });
+            }
+
+            // CCR annual high(s) — drawn as a horizontal reference line, NOT a point on
+            // the time axis. The value is a season-wide maximum (not tied to a single day),
+            // and plotting it ~a year before the daily data would stretch the x-axis and
+            // crush the recent readings. The line spans the current (CIWW) data range.
+            if (ccr.length > 0 && tMin !== Infinity) {
+                ccr.forEach(r => {
+                    const yr = luxon.DateTime.fromJSDate(new Date(r.timestamp), { zone: 'America/Chicago' }).year;
+                    const plant = PLANTS.find(p => p.id === r.site_id);
+                    const plantLabel = plant ? ` (${plant.name})` : '';
+                    datasets.push({
+                        label: `${yr} CCR high${plantLabel} — ${r.value} ${meta.unit}`,
+                        data: [{ x: new Date(tMin), y: r.value }, { x: new Date(tMax), y: r.value }],
+                        borderColor: 'rgba(42, 157, 143, 0.9)',
+                        borderDash: [2, 3],
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: false,
+                    });
+                });
+            }
+
+            // EPA MCL threshold line (applies to finished/treated water).
+            if (tMin !== Infinity) {
+                datasets.push({
+                    label: `EPA MCL (${meta.mcl} ${meta.unit})`,
+                    data: [{ x: new Date(tMin), y: meta.mcl }, { x: new Date(tMax), y: meta.mcl }],
+                    borderColor: 'rgba(230, 57, 70, 0.7)',
+                    borderDash: [8, 4],
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: false,
+                });
+            }
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'nearest', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            adapters: { date: { zone: 'America/Chicago' } },
+                            title: { display: true, text: `Time (${tzLabel})` },
+                            ticks: { color: fg },
+                        },
+                        y: {
+                            title: { display: true, text: meta.unit },
+                            suggestedMin: 0,
+                            ticks: { color: fg },
+                        },
+                    },
+                    plugins: {
+                        legend: { display: true, position: 'top', labels: { filter: (item) => item.text !== '' } },
+                        tooltip: { callbacks: { label: (item) => `${item.dataset.label || 'Nitrate'}: ${item.parsed.y.toFixed(2)} ${meta.unit}` } },
+                    },
+                },
+            });
+
+            const fleurN = ciww.filter(r => r.site_id === 'FLEUR').length;
+            const mcmN = ciww.filter(r => r.site_id === 'MCMULLEN').length;
+            document.getElementById('legend-note').textContent =
+                `Finished-water nitrate: ${fleurN} Fleur Drive + ${mcmN} McMullen daily readings. ` +
+                `Faint dashed line = raw source water (daily mean) for contrast. Gaps > 3 days are not connected. ` +
+                `Treated water stays below the 10 mg/L MCL even when the river exceeds it.`;
+            document.getElementById('source-note').innerHTML =
+                'Sources: <a href="encyclopedia.html#ciww" style="color:var(--accent)">Central Iowa Water Works</a> finished-water readings; ' +
+                '<a href="encyclopedia.html#ciww" style="color:var(--accent)">DMWW CCR</a> annual highs ' +
+                '<span style="background:#0077b6; color:#fff; font-size:0.7rem; padding:0.1rem 0.4rem; border-radius:3px; font-weight:600;">TREATED WATER</span> ' +
+                '&mdash; curated dataset (see encyclopedia for provenance &amp; refresh).';
+
+            buildComplianceCharts(fg);
+        }
+
+        // ── Compliance charts: LCR lead over time + violations timeline ──
+        let violationsData = [];
+        let lcrData = [];
+        let violationsChart = null;
+        let lcrChart = null;
+
+        function buildComplianceCharts(fg) {
+            // Lead (LCR) 90th-percentile over time.
+            if (lcrChart) { lcrChart.destroy(); lcrChart = null; }
+            const lead = lcrData
+                .filter(s => s.contaminant_code === 'PB90' && s.sampling_end_date)
+                .map(s => ({ x: centralDate(s.sampling_end_date), y: s.sample_measure }))
+                .sort((a, b) => a.x - b.x);
+            if (lead.length > 0) {
+                const lcrDatasets = [{
+                    label: 'Lead 90th percentile',
+                    data: lead,
+                    borderColor: '#0077b6',
+                    backgroundColor: '#0077b6',
+                    borderWidth: 2,
+                    pointRadius: 4,
+                    fill: false,
+                }, {
+                    label: 'Action level (0.015 mg/L)',
+                    data: [{ x: lead[0].x, y: 0.015 }, { x: lead[lead.length - 1].x, y: 0.015 }],
+                    borderColor: 'rgba(230, 57, 70, 0.7)',
+                    borderDash: [8, 4],
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: false,
+                }];
+                lcrChart = new Chart(document.getElementById('lcr-chart').getContext('2d'), {
+                    type: 'line',
+                    data: { datasets: lcrDatasets },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            x: { type: 'time', adapters: { date: { zone: 'America/Chicago' } }, time: { unit: 'year' }, title: { display: true, text: `Sampling date (${tzLabel})` }, ticks: { color: fg } },
+                            y: { title: { display: true, text: 'mg/L' }, suggestedMin: 0, suggestedMax: 0.02, ticks: { color: fg } },
+                        },
+                        plugins: {
+                            legend: { display: true, position: 'top' },
+                            tooltip: { callbacks: { label: (i) => `${i.dataset.label}: ${i.parsed.y.toFixed(4)} mg/L` } },
+                        },
+                    },
+                });
+            }
+
+            // Violations timeline — floating horizontal bars from begin → end.
+            if (violationsChart) { violationsChart.destroy(); violationsChart = null; }
+            if (violationsData.length > 0) {
+                const sorted = [...violationsData].sort((a, b) => a.compliance_begin.localeCompare(b.compliance_begin));
+                const labels = sorted.map(v => v.contaminant_name);
+                const bars = sorted.map(v => [
+                    centralDate(v.compliance_begin).getTime(),
+                    centralDate(v.compliance_end || v.compliance_begin).getTime(),
+                ]);
+                const colors = sorted.map(v => v.is_health_based ? 'rgba(230, 57, 70, 0.75)' : 'rgba(108, 117, 125, 0.65)');
+                violationsChart = new Chart(document.getElementById('violations-chart').getContext('2d'), {
+                    type: 'bar',
+                    data: { labels, datasets: [{ label: 'Violation period', data: bars, backgroundColor: colors, borderWidth: 0 }] },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        scales: {
+                            x: { type: 'time', adapters: { date: { zone: 'America/Chicago' } }, time: { unit: 'year' }, title: { display: true, text: `Date (${tzLabel})` }, ticks: { color: fg } },
+                            y: { ticks: { color: fg } },
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (it) => {
+                                        const v = sorted[it.dataIndex];
+                                        return `${v.compliance_begin} → ${v.compliance_end} (${v.violation_category})` +
+                                            (v.is_health_based ? ' • health-based' : '');
+                                    },
+                                },
+                            },
+                        },
+                    },
+                });
+            }
+        }
+
         // ── Event wiring ───────────────────────────────────────────
         let currentView = 'recent';
 
         function render() {
-            const char = document.getElementById('characteristic-select').value;
+            const sel = document.getElementById('characteristic-select');
+            const compliance = document.getElementById('compliance-section');
             try {
-                if (currentView === 'recent') {
-                    renderRecent(char);
+                if (currentView === 'treated') {
+                    // Treated data is nitrate-only (lead shown separately); lock the selector.
+                    sel.value = 'nitrate';
+                    sel.disabled = true;
+                    compliance.style.display = 'block';
+                    renderTreated();
                 } else {
-                    renderHistorical(char);
+                    sel.disabled = false;
+                    compliance.style.display = 'none';
+                    const char = sel.value;
+                    if (currentView === 'recent') {
+                        renderRecent(char);
+                    } else {
+                        renderHistorical(char);
+                    }
                 }
             } catch (e) {
                 console.error('Render error:', e);
@@ -560,15 +855,17 @@
 
         // ── SDWIS compliance panel ─────────────────────────────────
         async function loadCompliance() {
-            const section = document.getElementById('compliance-section');
             try {
                 const [violations, lcr] = await Promise.all([
                     loadJson('violations.json').catch(() => []),
                     loadJson('lcr_samples.json').catch(() => []),
                 ]);
+                violationsData = violations;
+                lcrData = lcr;
 
                 if (violations.length === 0 && lcr.length === 0) return;
-                section.style.display = 'block';
+
+                // Visibility is controlled by render(); only the treated tab shows this.
 
                 // Violations table
                 const vPanel = document.getElementById('violations-panel');
@@ -604,12 +901,14 @@
                     html += '<p style="font-size:0.8rem; color:var(--muted); margin-bottom:0.5rem;">';
                     html += 'These are 90th-percentile tap-water measurements (treated/finished water at customer taps).</p>';
                     html += '<table style="width:100%; border-collapse:collapse; font-size:0.85rem;">';
-                    html += '<tr><th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Sample ID</th>';
+                    html += '<tr><th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Sampling Date</th>';
+                    html += '<th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Sample ID</th>';
                     html += '<th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Contaminant</th>';
                     html += '<th style="text-align:right; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Value</th>';
                     html += '<th style="text-align:left; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">Unit</th></tr>';
-                    for (const s of lcr) {
+                    for (const s of [...lcr].sort((a, b) => (a.sampling_end_date || '').localeCompare(b.sampling_end_date || ''))) {
                         html += `<tr>
+                            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${s.sampling_end_date || '—'}</td>
                             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${s.sample_id}</td>
                             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${s.contaminant_name}</td>
                             <td style="text-align:right; padding:0.3rem 0.5rem; border-bottom:1px solid var(--border);">${s.sample_measure.toFixed(4)}</td>
@@ -617,10 +916,14 @@
                         </tr>`;
                     }
                     html += '</table>';
+                    html += '<p style="font-size:0.8rem; color:var(--muted); margin-top:0.5rem;">All readings non-detect (0.0000 mg/L), well below the 0.015 mg/L action level.</p>';
                     lcrPanel.innerHTML = html;
                 } else {
                     lcrPanel.style.display = 'none';
                 }
+
+                // If the treated tab is already open, (re)build the charts now that data is in.
+                if (currentView === 'treated') render();
             } catch (e) {
                 console.warn('Could not load compliance data:', e);
             }

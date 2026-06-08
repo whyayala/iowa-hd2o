@@ -5,7 +5,8 @@
     "contaminant_code": "PB90",
     "contaminant_name": "Lead (90th percentile)",
     "sample_measure": 0.0,
-    "unit": "mg/L"
+    "unit": "mg/L",
+    "sampling_end_date": "2017-12-31"
   },
   {
     "pwsid": "IA7727031",
@@ -13,7 +14,8 @@
     "contaminant_code": "PB90",
     "contaminant_name": "Lead (90th percentile)",
     "sample_measure": 0.0,
-    "unit": "mg/L"
+    "unit": "mg/L",
+    "sampling_end_date": "2018-06-30"
   },
   {
     "pwsid": "IA7727031",
@@ -21,7 +23,8 @@
     "contaminant_code": "PB90",
     "contaminant_name": "Lead (90th percentile)",
     "sample_measure": 0.0,
-    "unit": "mg/L"
+    "unit": "mg/L",
+    "sampling_end_date": "2019-12-31"
   },
   {
     "pwsid": "IA7727031",
@@ -29,7 +32,8 @@
     "contaminant_code": "PB90",
     "contaminant_name": "Lead (90th percentile)",
     "sample_measure": 0.0,
-    "unit": "mg/L"
+    "unit": "mg/L",
+    "sampling_end_date": "2020-12-31"
   },
   {
     "pwsid": "IA7727031",
@@ -37,7 +41,8 @@
     "contaminant_code": "PB90",
     "contaminant_name": "Lead (90th percentile)",
     "sample_measure": 0.0,
-    "unit": "mg/L"
+    "unit": "mg/L",
+    "sampling_end_date": "2021-12-31"
   },
   {
     "pwsid": "IA7727031",
@@ -45,6 +50,7 @@
     "contaminant_code": "PB90",
     "contaminant_name": "Lead (90th percentile)",
     "sample_measure": 0.0,
-    "unit": "mg/L"
+    "unit": "mg/L",
+    "sampling_end_date": "2024-12-31"
   }
 ]
